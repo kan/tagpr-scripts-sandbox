@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- リリース PR のラベルの付け外しで、`pull_request` で呼んだ共通の tagpr-label.yml が作り直しを起動することを確かめる（kan/tagpr-scripts#18）
+
 ## [0.1.10] - 2026-11-12
 
 - 共通の npm の publish の workflow が `npm stage publish` で stage し、approve で公開されることを確かめる（kan/tagpr-scripts#15）
