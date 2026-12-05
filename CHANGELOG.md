@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-05
+
 - リリース PR のラベルの付け外しで、`pull_request` で呼んだ共通の tagpr-label.yml が作り直しを起動することを確かめる（kan/tagpr-scripts#18）
 
 ## [0.1.10] - 2026-11-12
@@ -41,6 +43,7 @@
 
 - 共通の tagpr workflow を呼ぶ形で、最初のリリースを作る
 
+[0.1.11]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.11
 [0.1.10]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.10
 [0.1.9]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.9
 [0.1.8]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.8
