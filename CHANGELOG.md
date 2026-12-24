@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-24
+
 - 試し C の、先を越す新しい push で書き直した行（kan/tagpr-scripts#27）
 - 試し B の、遅れる古い push（kan/tagpr-scripts#27）
 - 試し C の、遅れる古い push（kan/tagpr-scripts#27）
@@ -52,6 +54,7 @@
 
 - 共通の tagpr workflow を呼ぶ形で、最初のリリースを作る
 
+[0.1.13]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.13
 [0.1.12]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.12
 [0.1.11]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.11
 [0.1.10]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.10
