@@ -4,7 +4,6 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/publish.yml': []
-    '.github/workflows/release-noop.yml': []
     '.github/workflows/tagpr-label.yml': []
     '.github/workflows/tagpr.yml':
         - 'actions/upload-artifact@v7.0.2'

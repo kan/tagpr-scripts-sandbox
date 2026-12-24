@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   rebuild:
-    uses: kan/tagpr-scripts/.github/workflows/tagpr-label.yml@1aec162b7060247dba093acffb95c62e7e540287
+    uses: kan/tagpr-scripts/.github/workflows/tagpr-label.yml@6e887a61d71edae3d7101f9dbc2795876d69d4a0
     permissions:
       actions: write        # tagpr.yml を起動する
       pull-requests: write  # リリース PR を draft にする
