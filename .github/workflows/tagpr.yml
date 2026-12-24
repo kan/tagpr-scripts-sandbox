@@ -16,6 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # kan/tagpr-scripts#27 の試し。後の run に group で先を越させる
+      - name: Fall behind the next run
+        if: contains(github.event.head_commit.message, '[slow]')
+        run: sleep 100
       - name: Generate CREDITS
         run: |
           mkdir -p "$RUNNER_TEMP/credits"
@@ -31,12 +35,12 @@ jobs:
     needs: credits
     # credits が落ちても、マージの run がタグを打てるようにする
     if: ${{ !cancelled() }}
-    uses: kan/tagpr-scripts/.github/workflows/tagpr.yml@bab0c0874266ab8e62a2cc9a5d1c8a692ea40ce9
+    uses: kan/tagpr-scripts/.github/workflows/tagpr.yml@28fb486f21000d0f5bf60ba8c7169c1c4ef8c3c6
     permissions:
       contents: write
       pull-requests: write
       issues: read
       actions: write
     with:
-      release-workflow: publish.yml
+      release-workflow: release-noop.yml
       artifact: credits

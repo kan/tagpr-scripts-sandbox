@@ -1,0 +1,15 @@
+name: release-noop
+
+# kan/tagpr-scripts#27 の試し。共通の tagpr workflow が、打ったタグで起動したことだけを確かめる。
+# npm には出さない。
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  noop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "started on $GITHUB_REF"
