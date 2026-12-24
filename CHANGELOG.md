@@ -2,8 +2,9 @@
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-24
+
 - `queue: max` の試し A の 1 回目の push（kan/tagpr-scripts#27）
-- `queue: max` の試し A の 2 回目の push（kan/tagpr-scripts#27）
 
 ## [0.1.11] - 2026-12-05
 
@@ -46,6 +47,7 @@
 
 - 共通の tagpr workflow を呼ぶ形で、最初のリリースを作る
 
+[0.1.12]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.12
 [0.1.11]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.11
 [0.1.10]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.10
 [0.1.9]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.9
