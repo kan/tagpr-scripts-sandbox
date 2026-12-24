@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- 試し B の push。新しい push で書き直した行（kan/tagpr-scripts#27）
+- 試し C の、先を越す新しい push で書き直した行（kan/tagpr-scripts#27）
 - 試し B の、遅れる古い push（kan/tagpr-scripts#27）
 - 試し C の、遅れる古い push（kan/tagpr-scripts#27）
 
