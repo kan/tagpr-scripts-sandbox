@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 試し B の push。マージの run より先に走る（kan/tagpr-scripts#27）
+
 ## [0.1.12] - 2026-12-24
 
 - `queue: max` の試し A の 1 回目の push（kan/tagpr-scripts#27）
