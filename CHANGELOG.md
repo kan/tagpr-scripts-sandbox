@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- `queue: max` の試し A の 1 回目の push（kan/tagpr-scripts#27）
+
 ## [0.1.11] - 2026-12-05
 
 - リリース PR のラベルの付け外しで、`pull_request` で呼んだ共通の tagpr-label.yml が作り直しを起動することを確かめる（kan/tagpr-scripts#18）
