@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 試し D の push。マージの run より先に走る（kan/tagpr-scripts#27）
+
 ## [0.1.13] - 2026-12-24
 
 - 試し C の、先を越す新しい push で書き直した行（kan/tagpr-scripts#27）
