@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-24
+
 - 試し D の push。マージの run より先に走る（kan/tagpr-scripts#27）
 
 ## [0.1.13] - 2026-12-24
@@ -56,6 +58,7 @@
 
 - 共通の tagpr workflow を呼ぶ形で、最初のリリースを作る
 
+[0.1.14]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.14
 [0.1.13]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.13
 [0.1.12]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.12
 [0.1.11]: https://github.com/kan/tagpr-scripts-sandbox/releases/tag/v0.1.11
