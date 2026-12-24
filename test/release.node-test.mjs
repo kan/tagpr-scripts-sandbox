@@ -7,7 +7,7 @@
 // （tagpr と publish のワークフローと同じ呼ばれ方）。
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -16,7 +16,6 @@ import { compareVersions, findSection, githubRepo, releaseDate, unwrapLines, ver
 const prepare = join(import.meta.dirname, '..', 'release-prepare.mjs');
 const notes = join(import.meta.dirname, '..', 'release-notes.mjs');
 const pendingScript = join(import.meta.dirname, '..', 'release-pending.mjs');
-const missedScript = join(import.meta.dirname, '..', 'missed-tags.mjs');
 
 const HEADER = '# Changelog\n\nIntro.\n\n';
 const MINIMAL = `${HEADER}## [Unreleased]\n\n- A.\n`;
@@ -95,8 +94,11 @@ function makeRepo({ version = '1.2.4', changelog = MINIMAL, pkg = true, lock = t
  * `GITHUB_ACTIONS=true` と `GITHUB_REPOSITORY=o/r` を渡す。`actions: false` で Actions の外に、
  * `repository: null` で `GITHUB_REPOSITORY` を消す（どちらも `origin` から決めさせる）
  */
-function run(script, cwd, args = [], { next = 'v1.2.4', current = 'v1.2.3', repository = 'o/r', actions = true } = {}) {
+function run(script, cwd, args = [], { next = 'v1.2.4', current = 'v1.2.3', repository = 'o/r', actions = true, env: extra = {} } = {}) {
   const env = { ...gitEnv(), TAGPR_NEXT_VERSION: next, TAGPR_CURRENT_VERSION: current };
+  // 外から来た値に左右されないよう消し、渡されたときだけ置く（--credits のテスト）
+  delete env.TAGPR_ARTIFACT_DIR;
+  Object.assign(env, extra);
   if (actions) env.GITHUB_ACTIONS = 'true';
   else delete env.GITHUB_ACTIONS;
   if (repository === null) delete env.GITHUB_REPOSITORY;
@@ -189,6 +191,56 @@ test('prepare: --changelog-only leaves package-lock.json alone', () => {
   prepareAndRead(dir, ['--changelog-only']);
   assert.deepEqual(lockVersions(dir), ['1.2.3', '1.2.3']);
 });
+
+/** 共通の workflow が渡す artifact のディレクトリ。CREDITS を置く（null なら置かない） */
+function makeArtifactDir(credits) {
+  const dir = mkdtempSync(join(tmpdir(), 'tagpr-artifact-'));
+  dirs.push(dir);
+  if (credits !== null) writeFileSync(join(dir, 'CREDITS'), credits);
+  return dir;
+}
+
+test('prepare: --credits replaces CREDITS with TAGPR_ARTIFACT_DIR/CREDITS as it is', () => {
+  // ライセンスの本文には CR も入りうるので、バイト列のまま写す
+  const generated = 'Go (the standard library)\nhttps://golang.org/\n----------------------------------------------------------------\nCopyright\r\n';
+  const dir = makeRepo({ pkg: false, lock: false, files: { CREDITS: 'old\n' } });
+  prepareAndRead(dir, ['--changelog-only', '--credits'], { env: { TAGPR_ARTIFACT_DIR: makeArtifactDir(generated) } });
+  assert.equal(read(dir, 'CREDITS'), generated);
+});
+
+// tagpr は `git diff HEAD` に出たファイルから commit を作るので、新しく作った CREDITS はリリース PR に入らない
+test('prepare: --credits fails when the repository has no CREDITS yet and writes nothing', () => {
+  const dir = makeRepo({ pkg: false, lock: false });
+  const changelog = read(dir, 'CHANGELOG.md');
+  const r = run(prepare, dir, ['--changelog-only', '--credits'], { env: { TAGPR_ARTIFACT_DIR: makeArtifactDir('new\n') } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /commit the first one by hand/);
+  assert.equal(read(dir, 'CHANGELOG.md'), changelog);
+  assert.equal(existsSync(join(dir, 'CREDITS')), false);
+});
+
+// 共通の workflow は artifact を落とせなかったとき TAGPR_ARTIFACT_DIR を空にする
+const NO_CREDITS = /--credits needs TAGPR_ARTIFACT_DIR to hold the generated CREDITS file/;
+for (const { name, env, message = NO_CREDITS } of [
+  { name: 'without TAGPR_ARTIFACT_DIR', env: () => ({}) },
+  { name: 'with an empty TAGPR_ARTIFACT_DIR', env: () => ({ TAGPR_ARTIFACT_DIR: '' }) },
+  { name: 'when TAGPR_ARTIFACT_DIR has no CREDITS', env: () => ({ TAGPR_ARTIFACT_DIR: makeArtifactDir(null) }) },
+  {
+    name: 'when the generated CREDITS is empty',
+    env: () => ({ TAGPR_ARTIFACT_DIR: makeArtifactDir('') }),
+    message: /CREDITS is empty/,
+  },
+]) {
+  test(`prepare: --credits fails ${name} and writes nothing`, () => {
+    const dir = makeRepo({ pkg: false, lock: false, files: { CREDITS: 'old\n' } });
+    const changelog = read(dir, 'CHANGELOG.md');
+    const r = run(prepare, dir, ['--changelog-only', '--credits'], { env: env() });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, message);
+    assert.equal(read(dir, 'CHANGELOG.md'), changelog);
+    assert.equal(read(dir, 'CREDITS'), 'old\n');
+  });
+}
 
 // package-lock.json と CHANGELOG.md は、どの失敗でも書き換えない
 for (const { name, opts, message, args, next, current, repository } of [
@@ -473,6 +525,17 @@ test('prepare: skips the untagged check when there are no tags yet', () => {
   assert.match(read(dir, 'CHANGELOG.md'), /^## \[1\.2\.4\] - /m);
 });
 
+test('prepare: fails when the proposed version already has a section, with no tags yet', () => {
+  // タグの無い repo で、tagpr の提案が古い節の版と重なった。通すと同じ版の節が 2 つになる
+  const changelog = `${HEADER}## [Unreleased]\n\n- A.\n\n## [1.2.4] - 2020-01-01\n\n- Old.\n`;
+  const dir = makeRepo({ changelog });
+  const r = run(prepare, dir, [], { current: 'v0.0.0' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /already has "## \[1\.2\.4\]", the version tagpr proposes/);
+  assert.equal(read(dir, 'CHANGELOG.md'), changelog);
+  assert.deepEqual(lockVersions(dir), ['1.2.3', '1.2.3']);
+});
+
 test('prepare: says where to run it when a file is missing', () => {
   const r = run(prepare, makeRepo({ lock: false }));
   assert.equal(r.status, 1);
@@ -541,52 +604,21 @@ test('pending: fails when CHANGELOG.md is missing', () => {
   assert.equal(r.stdout, '');
 });
 
-// --- missed-tags.mjs ---
-
-/** `missed-tags.mjs <mode>` を、CHANGELOG.md を置いた repo で走らせる */
-const missed = (mode, input, changelog = RELEASED) => runWithInput(missedScript, [mode], input, changelog);
-
-test('missed: untagged prints the sections newer than the latest tag, oldest first', () => {
-  const r = missed('untagged', TAGS.join('\n'), RELEASED.replace('## [1.2.10]', '## [1.3.0]\n\n- New.\n\n## [1.2.11]'));
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, '1.2.11\n1.3.0\n');
-});
-
-test('missed: untagged prints nothing when every section is tagged', () => {
-  const r = missed('untagged', TAGS.join('\n'));
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, '');
-});
-
-test('missed: untagged prints nothing when there are no version tags', () => {
-  // タグの無い repo の最初のマージは、打ち損ねと見分けられないので tagpr に任せる
-  const r = missed('untagged', 'refs/tags/1.2.10\nrefs/tags/v1.2.3-rc.1');
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, '');
-});
-
-/** 終了コード 0 で、標準出力が `out` であることを確かめる */
-function assertPrints(r, out) {
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, out);
+// --behind: ブランチの先頭でない commit では、タグを打つ run だけを走らせる
+for (const { name, changelog, refs, out, reason } of [
+  { name: 'Unreleased has entries and every section is tagged', changelog: RELEASED.replace('## [Unreleased]\n', '## [Unreleased]\n\n- A.\n'), refs: TAGS, out: 'false', reason: /no longer the tip of its branch/ },
+  { name: 'Unreleased is missing', changelog: `${HEADER}## [1.2.10]\n\n- Old.\n`, refs: TAGS, out: 'false', reason: /no longer the tip of its branch/ },
+  { name: 'a section is newer than the latest tag', changelog: RELEASED.replace('## [1.2.10]', '## [1.2.11]'), refs: TAGS, out: 'true', reason: /"## \[1\.2\.11\]", newer than the latest tag v1\.2\.10/ },
+  // タグの無い repo の、最初のリリース PR のマージの run
+  { name: 'there are no version tags and a section is there', changelog: RELEASED, refs: [], out: 'true', reason: /newer than the latest tag v0\.0\.0/ },
+]) {
+  test(`pending: --behind prints ${out} when ${name}`, () => {
+    const r = runWithInput(pendingScript, ['--behind'], refs.join('\n'), changelog);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, `${out}\n`);
+    assert.match(r.stderr, reason);
+  });
 }
-
-test('missed: latest prints the latest version tag without v', () => {
-  assertPrints(missed('latest', TAGS.join('\n')), '1.2.10\n');
-  assertPrints(missed('latest', 'refs/tags/latest'), '0.0.0\n');
-});
-
-test('missed: newest prints the newest version heading of the CHANGELOG on stdin', () => {
-  const text = `${HEADER}## [Unreleased]\n\n## [1.2.9]\n\n- A.\n\n## [1.2.11] - 2026-01-02\n\n- B.\n\n## [1.2.10]\n`;
-  assertPrints(missed('newest', text), '1.2.11\n');
-  assertPrints(missed('newest', `${HEADER}## [Unreleased]\n`), '');
-});
-
-test('missed: fails on an unknown mode', () => {
-  const r = missed('tag', '');
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /usage: missed-tags\.mjs/);
-});
 
 // --- release-notes.mjs ---
 
