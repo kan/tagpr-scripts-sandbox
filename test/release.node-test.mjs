@@ -269,7 +269,7 @@ for (const { name, opts, message, args, next, current, repository } of [
       version: '1.2.6',
       changelog: `${HEADER}## [Unreleased]\n\n- C.\n\n## [1.2.5]\n\n- B.\n\n## [1.2.4]\n\n- A.\n`,
     },
-    message: /already has "## \[1\.2\.4\]", "## \[1\.2\.5\]", .*merge commit for 1\.2\.4 first/,
+    message: /already has "## \[1\.2\.4\]", "## \[1\.2\.5\]", .*merge commit for 1\.2\.4 is still waiting/,
     next: 'v1.2.6',
   },
   { name: 'a TAGPR_CURRENT_VERSION that is not vX.Y.Z', opts: {}, message: /TAGPR_CURRENT_VERSION must be vX\.Y\.Z/, current: '' },

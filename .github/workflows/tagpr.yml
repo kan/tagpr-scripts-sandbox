@@ -119,10 +119,6 @@ jobs:
     outputs:
       tag: ${{ steps.tagpr.outputs.tag }}
     steps:
-      # 試し（#27）: 後の run が group で待つよう、group を長く持つ
-      - name: Hold the concurrency group
-        run: sleep 60
-
       # TAGPR_ARTIFACT_DIR は 1 つなので、両方は渡せない。設定の誤りなので、失敗を許す credits の
       # ジョブではなくここで止める（credits の一時的な失敗と同じ扱いにしない）
       - name: Check the inputs
@@ -179,7 +175,11 @@ jobs:
               exit 0
             fi
           fi
-          tip=$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          # 先頭が分からなければ、先頭でないものとして扱う。タグを打つ run は走り、リリース PR は今のまま残る
+          tip=$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha) || {
+            tip=
+            echo "::warning::cannot read the tip of $GITHUB_REF_NAME, so the release pull request is not rebuilt. Start this workflow by hand to rebuild it"
+          }
           behind=()
           if [ "$tip" != "$GITHUB_SHA" ]; then
             behind=(--behind)
@@ -362,10 +362,14 @@ jobs:
   # 次の push まで作り直されない。後の push の run がまだ待っているときは余分に 1 回走るが、結果は同じ。
   #
   # 先頭の CHANGELOG に出すものが無ければ起動しない。`workflow_dispatch` の run は必ず tagpr を
-  # 走らせるので、落ちるだけになる。`release` のジョブとは分け、片方が落ちても止めない
+  # 走らせるので、落ちるだけになる。
+  #
+  # **落ちても workflow は成功で終える**（continue-on-error）。タグは打てているので、呼ぶ側で
+  # `needs: tagpr` として `tag` を読むジョブを、これの失敗で skipped にしない
   rebuild:
     name: Rebuild the next release pull request
     needs: tagpr
+    continue-on-error: true
     if: ${{ !cancelled() && needs.tagpr.result == 'success' && needs.tagpr.outputs.tag != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

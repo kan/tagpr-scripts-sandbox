@@ -325,7 +325,9 @@ jobs:
   - When a push gets ahead of the run of a merge, its run fails, because the tag is not
     there yet, and turns the release pull request into a draft. The run of the merge then
     makes the tag and starts `tagpr.yml` again on the release branch, because the branch has
-    moved on. The failed run needs nothing.
+    moved on. The failed run needs nothing. If starting `tagpr.yml` fails, the run of the
+    merge still passes, with the "Rebuild the next release pull request" job marked as
+    failed; start `tagpr.yml` by hand.
   - A run of a merge that is cancelled by hand is not started again. The next run fails as
     above; re-run the run of the merge.
 - **When the run of a merge made the tag but failed after it, re-run that run.** This covers
