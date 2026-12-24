@@ -4,6 +4,7 @@
 
 - 試し B の push。新しい push で書き直した行（kan/tagpr-scripts#27）
 - 試し B の、遅れる古い push（kan/tagpr-scripts#27）
+- 試し C の、遅れる古い push（kan/tagpr-scripts#27）
 
 ## [0.1.12] - 2026-12-24
 

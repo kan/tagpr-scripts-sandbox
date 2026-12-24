@@ -19,7 +19,7 @@ jobs:
       # kan/tagpr-scripts#27 の試し。後の run に group で先を越させる
       - name: Fall behind the next run
         if: contains(github.event.head_commit.message, '[slow]')
-        run: sleep 100
+        run: sleep 45
       - name: Generate CREDITS
         run: |
           mkdir -p "$RUNNER_TEMP/credits"
@@ -35,7 +35,7 @@ jobs:
     needs: credits
     # credits が落ちても、マージの run がタグを打てるようにする
     if: ${{ !cancelled() }}
-    uses: kan/tagpr-scripts/.github/workflows/tagpr.yml@28fb486f21000d0f5bf60ba8c7169c1c4ef8c3c6
+    uses: kan/tagpr-scripts/.github/workflows/tagpr.yml@03b773b93ae3d87207e3914161a0b061b4bed851
     permissions:
       contents: write
       pull-requests: write
