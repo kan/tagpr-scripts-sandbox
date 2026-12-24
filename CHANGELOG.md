@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - `queue: max` の試し A の 1 回目の push（kan/tagpr-scripts#27）
+- `queue: max` の試し A の 2 回目の push（kan/tagpr-scripts#27）
 
 ## [0.1.11] - 2026-12-05
 
